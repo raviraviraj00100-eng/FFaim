@@ -7,14 +7,16 @@ on:
       - "v*"
   pull_request:
     branches: [ "main", "master" ]
-  workflow_dispatch: # Allows manual trigger from the Actions tab
+  workflow_dispatch:
 
 permissions:
-  contents: write # Required to create a GitHub Release
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PROJECT_DIR: FFAim # ⚠️ REPLACE WITH YOUR FOLDER NAME (e.g., android)
 
     steps:
       - name: Checkout Repository
@@ -32,13 +34,14 @@ jobs:
           gradle-version: 8.7
 
       - name: Build Debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK as Artifact
         uses: actions/upload-artifact@v4
         with:
           name: FFaim-Debug-APK
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: ${{ env.PROJECT_DIR }}/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -46,6 +49,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: "**/build/outputs/apk/debug/*.apk"
+          files: ${{ env.PROJECT_DIR }}/**/build/outputs/apk/debug/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
