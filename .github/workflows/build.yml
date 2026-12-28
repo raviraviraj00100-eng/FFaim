@@ -15,8 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      PROJECT_DIR: FFAim # ⚠️ REPLACE WITH YOUR FOLDER NAME (e.g., android)
 
     steps:
       - name: Checkout Repository
@@ -33,9 +31,32 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Build Debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle assembleDebug
+      - name: Auto-Detect Project & Build Debug APK
+        run: |
+          set -e
+          echo "=== Repository File Structure ==="
+          find . -maxdepth 3 -not -path '*/.git*'
+
+          # Find settings.gradle automatically
+          SETTINGS_FILE=$(find . -maxdepth 3 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "❌ ERROR: No settings.gradle or settings.gradle.kts found in repository!"
+            echo "Please upload a complete Android/Gradle project first."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+          echo "✅ Found Gradle project in: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+          cd "$PROJECT_DIR"
+          if [ -f "gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Upload APK as Artifact
         uses: actions/upload-artifact@v4
