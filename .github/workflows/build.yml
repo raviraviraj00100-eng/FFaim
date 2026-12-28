@@ -22,7 +22,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Create Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.5
+        run: gradle wrapper --gradle-version 9.9.4
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
